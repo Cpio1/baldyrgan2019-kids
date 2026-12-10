@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+/* Тёмная тема полностью отключена: вариант dark: нигде не используется,
+   prefers-color-scheme не применяется, цвета зафиксированы. */
+@custom-variant dark (&:where(.never-dark, .never-dark *));
+
+@theme {
+  --color-sky: #87ceeb;
+  --color-sky-soft: #dff3fb;
+  --color-sky-deep: #2f8fbf;
+  --color-sun: #ffd65c;
+  --color-sun-soft: #fff4cc;
+  --color-sun-deep: #c98d00;
+  --color-mint: #a8e6cf;
+  --color-mint-soft: #e3f8ef;
+  --color-mint-deep: #2e9a72;
+  --color-coral: #ff8b7b;
+  --color-coral-soft: #ffe4df;
+  --color-coral-deep: #d9503e;
+  --color-lilac: #bba4f5;
+  --color-lilac-soft: #efe9fe;
+  --color-lilac-deep: #6f52cc;
+  --color-milk: #fffdf5;
+  --color-ink: #243b53;
+  --color-ink-soft: #4a6178;
+
+  --font-sans: "Nunito Variable", "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-display: "Nunito Variable", "Nunito", system-ui, sans-serif;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-sway: sway 5s ease-in-out infinite;
+  --animate-drift: drift 60s linear infinite;
+  --animate-drift-slow: drift 95s linear infinite;
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
+  --animate-dash: dash 18s linear infinite;
+  --animate-spin-slow: spin 30s linear infinite;
+  --animate-bob: bob 3.6s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -14px, 0); }
+  }
+  @keyframes bob {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+    50% { transform: translate3d(0, -7px, 0) rotate(2deg); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+  }
+  @keyframes drift {
+    from { transform: translate3d(-30vw, 0, 0); }
+    to { transform: translate3d(130vw, 0, 0); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    50% { opacity: 0.45; transform: scale(0.8) rotate(12deg); }
+  }
+  @keyframes dash {
+    to { stroke-dashoffset: -400; }
+  }
+}
+
+:root {
+  color-scheme: light only;
+  --header-h: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 1279px) {
+  :root { --header-h: 64px; }
+}
+
+html {
+  color-scheme: light only;
+  background: var(--color-milk);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 12px);
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
+body {
+  background: var(--color-milk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Формы и системные элементы тоже всегда светлые */
+input, button, select, textarea, iframe, video {
+  color-scheme: light;
+}
+
+section[id] {
+  scroll-margin-top: calc(var(--header-h) + 12px);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 900 !important;
+  letter-spacing: -0.015em;
+}
+
+/* Высота «экрана» секции с учётом шапки. Это min-height — содержимое никогда не обрезается. */
+.screen {
+  min-height: calc(100svh - var(--header-h));
+}
+
+.paper-dots {
+  background-image: radial-gradient(rgba(36, 59, 83, 0.07) 1.4px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sky-deep);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+/* Снижение анимаций: системная настройка */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* На телефонах — меньше постоянных анимаций */
+@media (max-width: 767px) {
+  .motion-desktop {
+    animation: none !important;
+  }
+}
