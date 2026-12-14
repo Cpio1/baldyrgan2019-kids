@@ -10,52 +10,9 @@ import { Balloon, Cloud, DashedPath, Mountains, Plane, Sparkle, Star, Sun, Rainb
 
 const factColors = ["#FF8B7B", "#87CEEB", "#FFD65C", "#BBA4F5"];
 
-/** Иллюстрация вместо фото, пока в public нет main-page.* (не фотография — рисунок). */
-function KindergartenIllustration() {
-  return (
-    <svg viewBox="0 0 400 340" className="h-full w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#bfe6f6" />
-          <stop offset="1" stopColor="#f3fbff" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="340" fill="url(#hero-sky)" />
-      <circle cx="320" cy="70" r="34" fill="#FFD65C" />
-      <path d="M40 90c-10 0-16-6-16-14s7-14 15-14c3-10 12-16 22-16 9 0 17 6 20 14 9 0 16 7 16 16s-7 14-16 14z" fill="#fff" />
-      <path d="M0 260c60-40 120-40 200-10s140 20 200-10v100H0z" fill="#A8E6CF" />
-      <path d="M0 290c80-20 160-20 240 0s120 10 160 0v50H0z" fill="#7fd3b1" />
-      {/* здание */}
-      <rect x="110" y="150" width="190" height="125" rx="10" fill="#FFFDF5" />
-      <path d="M96 156l109-72 109 72z" fill="#FF8B7B" />
-      <path d="M96 156l109-72 109 72" fill="none" stroke="#d9503e" strokeWidth="6" strokeLinejoin="round" />
-      <circle cx="205" cy="128" r="16" fill="#FFD65C" />
-      <text x="205" y="134" textAnchor="middle" fontSize="16" fontWeight="800" fill="#243B53">Б</text>
-      <rect x="130" y="180" width="42" height="36" rx="8" fill="#87CEEB" />
-      <rect x="238" y="180" width="42" height="36" rx="8" fill="#87CEEB" />
-      <path d="M151 180v36M130 198h42M259 180v36M238 198h42" stroke="#fff" strokeWidth="3" />
-      <path d="M186 275v-46a19 19 0 0 1 38 0v46z" fill="#BBA4F5" />
-      <circle cx="216" cy="254" r="3" fill="#fff" />
-      <rect x="128" y="232" width="46" height="10" rx="5" fill="#FFD65C" />
-      <rect x="236" y="232" width="46" height="10" rx="5" fill="#A8E6CF" />
-      {/* деревья */}
-      <circle cx="66" cy="232" r="26" fill="#7fd3b1" />
-      <rect x="62" y="248" width="8" height="30" rx="4" fill="#C98D5A" />
-      <circle cx="346" cy="236" r="22" fill="#8fdcbc" />
-      <rect x="342" y="250" width="8" height="26" rx="4" fill="#C98D5A" />
-      {/* флажки */}
-      <path d="M112 152c30 16 156 16 186 0" fill="none" stroke="#243B53" strokeOpacity=".3" strokeWidth="1.5" />
-      {["#FFD65C", "#87CEEB", "#A8E6CF", "#BBA4F5", "#FF8B7B", "#FFD65C"].map((c, i) => (
-        <path key={i} d={`M${128 + i * 30} ${158 + Math.sin((i / 5) * Math.PI) * 9}l14 0-7 13z`} fill={c} />
-      ))}
-    </svg>
-  );
-}
-
 export function HeroSection() {
   const { t, lang } = useLang();
   const reduce = useReducedMotion();
-  const hasPhoto = Boolean(media.mainPhoto);
 
   return (
     <section
@@ -164,7 +121,7 @@ export function HeroSection() {
         </div>
 
         {/* Фото в фигурной рамке */}
-        <div className="relative mx-auto w-full max-w-[min(320px,78vw)] sm:max-w-[min(460px,80vw)] lg:max-w-[min(560px,calc((100svh-var(--header-h)-170px)*1.15))]">
+        <div className="relative mx-auto w-full max-w-[min(360px,88vw)] sm:max-w-[min(460px,80vw)] lg:max-w-[min(600px,calc((100svh-var(--header-h)-190px)*1.32))]">
           {/* траектория самолётика */}
           <DashedPath
             viewBox="0 0 500 420"
@@ -187,16 +144,15 @@ export function HeroSection() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10"
           >
-            <div className="absolute inset-0 translate-x-3 translate-y-4 rounded-[58%_42%_47%_53%/46%_52%_48%_54%] bg-sun" aria-hidden />
-            <div className="absolute inset-0 -translate-x-3 -translate-y-2 rounded-[44%_56%_52%_48%/55%_43%_57%_45%] bg-lilac/60" aria-hidden />
-            <div className="relative aspect-[10/9] overflow-hidden rounded-[58%_42%_47%_53%/46%_52%_48%_54%] border-[7px] border-white bg-sky-soft shadow-[0_24px_50px_-24px_rgba(36,59,83,.55)]">
-              {hasPhoto ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={asset(media.mainPhoto!)} alt={t.hero.photoAlt} className="h-full w-full object-cover" fetchPriority="high" />
-              ) : (
-                <KindergartenIllustration />
-              )}
-            </div>
+            {/* Фигурная рамка с мягкими углами: фото целиком, без обрезки детей по краям */}
+            <div className="absolute inset-0 translate-x-3 translate-y-4 rounded-[40px_64px_44px_60px] bg-sun" aria-hidden />
+            <div className="absolute inset-0 -translate-x-3 -translate-y-2 rounded-[60px_40px_64px_44px] bg-lilac/60" aria-hidden />
+            {media.mainPhoto && (
+              <div className="relative aspect-[1280/968] overflow-hidden rounded-[40px_64px_44px_60px] border-[7px] border-white bg-sky-soft shadow-[0_24px_50px_-24px_rgba(36,59,83,.55)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={asset(media.mainPhoto)} alt={t.hero.photoAlt} width={1280} height={968} className="h-full w-full object-cover" fetchPriority="high" decoding="async" />
+              </div>
+            )}
             {media.mainPhoto2 && (
               <div className="absolute -bottom-4 -left-4 w-[34%] overflow-hidden rounded-full border-[6px] border-white shadow-xl ring-4 ring-mint">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

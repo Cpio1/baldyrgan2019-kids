@@ -1,17 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
-import { Camera, ChevronLeft, ChevronRight, Expand, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Play, X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { galleryItems } from "@/config/gallery";
 import type { MediaItem } from "@/config/types";
-import { useMediaQuery } from "@/lib/hooks";
 import { SectionHeading } from "./SectionHeading";
 import { Balloon, Cloud, PaperPlane, Sparkle, Star, Wave } from "./DecorativeElements";
 
-const PAGE_SIZE = 6;
 const frameShapes = [
   "rounded-[28px_44px_28px_44px]",
   "rounded-[44px_28px_44px_28px]",
@@ -22,22 +20,32 @@ const frameShapes = [
 ];
 const frameColors = ["#FFD65C", "#87CEEB", "#FF8B7B", "#A8E6CF", "#BBA4F5", "#FFD65C"];
 
+/**
+ * Карточка галереи. Высота рамки привязана к высоте экрана (галерея целиком помещается под шапкой),
+ * а фото вписывается целиком (object-contain) — пропорции сохраняются, лица не обрезаются.
+ * Пустые поля заполняет размытая копия того же снимка.
+ */
 function Thumb({ item, index, label, onOpen }: { item: MediaItem; index: number; label: string; onOpen: () => void }) {
   const { lang, t } = useLang();
   const alt = item.caption?.[lang] ?? `${label} ${index + 1}`;
+  const src = asset(item.src);
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={`${t.gallery.open}: ${alt}`}
-      className={`group relative block aspect-[4/3] w-full overflow-hidden border-[5px] border-white bg-sky-soft shadow-[0_14px_30px_-18px_rgba(36,59,83,.55)] transition-transform duration-300 hover:-translate-y-1 hover:rotate-[-1deg] ${frameShapes[index % frameShapes.length]}`}
+      className={`group relative block h-[clamp(240px,calc(100svh-var(--header-h)-340px),460px)] w-full overflow-hidden border-[5px] border-white bg-sky-soft shadow-[0_14px_30px_-18px_rgba(36,59,83,.55)] transition-transform duration-300 hover:-translate-y-1 hover:rotate-[-1deg] md:h-[clamp(260px,calc(100svh-var(--header-h)-320px),540px)] ${frameShapes[index % frameShapes.length]}`}
       style={{ outline: `3px solid ${frameColors[index % frameColors.length]}`, outlineOffset: "-1px" }}
     >
       {item.type === "video" ? (
-        <video src={asset(item.src)} poster={item.poster ? asset(item.poster) : undefined} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+        <video src={src} poster={item.poster ? asset(item.poster) : undefined} muted playsInline preload="metadata" className="h-full w-full bg-black object-contain" />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={asset(item.src)} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" />
+        </>
       )}
       <span className="absolute inset-0 flex items-center justify-center bg-ink/0 transition-colors group-hover:bg-ink/15">
         {item.type === "video" ? (
@@ -183,44 +191,74 @@ function Lightbox({ items, index, onClose, onIndex }: { items: MediaItem[]; inde
   );
 }
 
-function EmptyGallery() {
-  const { t } = useLang();
-  return (
-    <div className="relative mx-auto mt-8 max-w-3xl">
-      <div className="grid grid-cols-3 gap-3 sm:gap-5" aria-hidden>
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className={`flex aspect-[4/3] items-center justify-center border-[5px] border-white shadow-md ${frameShapes[i]} ${i === 1 ? "-translate-y-3" : ""}`}
-            style={{ backgroundColor: `${frameColors[i]}55` }}
-          >
-            <Camera className="h-8 w-8 text-ink/30 sm:h-10 sm:w-10" />
-          </div>
-        ))}
-      </div>
-      <div className="mx-auto mt-6 max-w-md rounded-[28px] bg-white px-5 py-4 text-center shadow-md ring-1 ring-ink/5">
-        <p className="font-display text-lg font-bold text-ink">{t.gallery.emptyTitle}</p>
-        <p className="mt-1 text-sm font-semibold text-ink-soft">{t.gallery.emptyText}</p>
-      </div>
-    </div>
-  );
-}
-
 export function GallerySection() {
   const { t } = useLang();
   const items = galleryItems;
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const [page, setPage] = useState(0);
-  const [dir, setDir] = useState(1);
+  const trackRef = useRef<HTMLUListElement>(null);
+  const [active, setActive] = useState(0);
+  const [edges, setEdges] = useState({ start: true, end: items.length <= 1 });
   const [open, setOpen] = useState<number | null>(null);
-
-  const pageItems = useMemo(() => items.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE), [items, page]);
-  const turn = (delta: number) => {
-    setDir(delta);
-    setPage((p) => (p + delta + pages) % pages);
-  };
   const label = t.gallery.photo;
+
+  /** Текущий слайд и края ленты — по положению прокрутки. */
+  const sync = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const slides = Array.from(el.children) as HTMLElement[];
+    if (!slides.length) return;
+    const left = el.scrollLeft;
+    const pos = (s: HTMLElement) => s.offsetLeft - slides[0].offsetLeft;
+    let idx = 0;
+    slides.forEach((s, i) => {
+      if (Math.abs(pos(s) - left) < Math.abs(pos(slides[idx]) - left)) idx = i;
+    });
+    // в конце ленты активным считаем последний слайд
+    if (left + el.clientWidth >= el.scrollWidth - 4) idx = slides.length - 1;
+    setActive(idx);
+    setEdges({ start: left <= 4, end: left + el.clientWidth >= el.scrollWidth - 4 });
+  }, []);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      el.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [sync]);
+
+  const scrollToSlide = (i: number) => {
+    const el = trackRef.current;
+    const slide = el?.children[i] as HTMLElement | undefined;
+    const first = el?.children[0] as HTMLElement | undefined;
+    if (!el || !slide || !first) return;
+    el.scrollTo({ left: slide.offsetLeft - first.offsetLeft, behavior: "smooth" });
+  };
+
+  /** Стрелки листают на ширину видимой части; на краях — переход в начало/конец. */
+  const turn = (delta: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    if (delta > 0 && edges.end) return el.scrollTo({ left: 0, behavior: "smooth" });
+    if (delta < 0 && edges.start) return el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
+    el.scrollBy({ left: delta * el.clientWidth * 0.9, behavior: "smooth" });
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      turn(1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      turn(-1);
+    }
+  };
+
+  const arrowClass =
+    "flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/5 transition-transform hover:bg-sun active:scale-95";
 
   return (
     <section id="gallery" className="relative isolate overflow-x-clip bg-milk">
@@ -238,73 +276,49 @@ export function GallerySection() {
       <div className="screen mx-auto flex max-w-[1280px] flex-col justify-center px-4 py-12 sm:px-8 lg:py-8 xl:px-12">
         <SectionHeading eyebrow={t.stop(5)} title={t.gallery.title} text={t.gallery.text} flagColor="#FF8B7B" />
 
-        {items.length === 0 ? (
-          <EmptyGallery />
-        ) : isDesktop ? (
-          /* Десктоп: страницы по 6 фото */
-          <div className="relative mx-auto mt-6 w-full max-w-[min(100%,calc((100svh-var(--header-h)-230px)*2))] lg:mt-8">
-            <div className="relative">
-              <AnimatePresence initial={false} custom={dir} mode="wait">
-                <motion.ul
-                  key={page}
-                  custom={dir}
-                  variants={{
-                    enter: (d: number) => ({ opacity: 0, x: d * 60 }),
-                    center: { opacity: 1, x: 0 },
-                    exit: (d: number) => ({ opacity: 0, x: d * -60 }),
-                  }}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                  className="grid grid-cols-3 gap-4 xl:gap-5"
-                >
-                  {pageItems.map((item, i) => (
-                    <li key={item.src}>
-                      <Thumb item={item} index={page * PAGE_SIZE + i} label={label} onOpen={() => setOpen(page * PAGE_SIZE + i)} />
-                    </li>
-                  ))}
-                </motion.ul>
-              </AnimatePresence>
-            </div>
-
-            {pages > 1 && (
-              <div className="mt-5 flex items-center justify-center gap-4">
-                <button type="button" onClick={() => turn(-1)} aria-label={t.gallery.prev} className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/5 transition-transform hover:-translate-x-0.5 hover:bg-sun">
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-                <div className="flex items-center gap-2">
-                  {Array.from({ length: pages }).map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        setDir(i > page ? 1 : -1);
-                        setPage(i);
-                      }}
-                      aria-label={`${t.gallery.page} ${i + 1}`}
-                      aria-current={i === page ? "true" : undefined}
-                      className={`h-3 rounded-full transition-all ${i === page ? "w-8 bg-coral-deep" : "w-3 bg-ink/20 hover:bg-ink/40"}`}
-                    />
-                  ))}
-                </div>
-                <button type="button" onClick={() => turn(1)} aria-label={t.gallery.next} className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/5 transition-transform hover:translate-x-0.5 hover:bg-sun">
-                  <ChevronRight className="h-6 w-6" />
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          /* Мобильные: свайп-карусель */
-          <div className="mt-6">
-            <ul className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4">
+        {items.length > 0 && (
+          <div className="relative mt-6 w-full lg:mt-8">
+            {/* Лента: свайп на телефоне, тачпад/стрелки на десктопе. 1–2 фото на мобильных, 3–4 на десктопе. */}
+            <ul
+              ref={trackRef}
+              tabIndex={0}
+              onKeyDown={onKeyDown}
+              aria-label={t.gallery.title}
+              className="scrollbar-none relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-2 outline-none sm:-mx-2 sm:scroll-px-2 sm:gap-4 sm:px-2 xl:gap-5"
+            >
               {items.map((item, i) => (
-                <li key={item.src} className="w-[78%] shrink-0 snap-center">
+                <li
+                  key={item.src}
+                  className="w-[82%] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3.75rem)/4)]"
+                >
                   <Thumb item={item} index={i} label={label} onOpen={() => setOpen(i)} />
                 </li>
               ))}
             </ul>
-            {items.length > 1 && <p className="text-center text-xs font-bold text-ink-soft">← {t.gallery.swipe} →</p>}
+
+            {items.length > 1 && (
+              <div className="mt-4 flex items-center justify-center gap-4">
+                <button type="button" onClick={() => turn(-1)} aria-label={t.gallery.prev} className={`${arrowClass} hover:-translate-x-0.5`}>
+                  <ChevronLeft className="h-6 w-6" />
+                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {items.map((item, i) => (
+                    <button
+                      key={item.src}
+                      type="button"
+                      onClick={() => scrollToSlide(i)}
+                      aria-label={`${t.gallery.photo} ${i + 1}`}
+                      aria-current={i === active ? "true" : undefined}
+                      className={`h-3 rounded-full transition-all ${i === active ? "w-8 bg-coral-deep" : "w-3 bg-ink/20 hover:bg-ink/40"}`}
+                    />
+                  ))}
+                </div>
+                <button type="button" onClick={() => turn(1)} aria-label={t.gallery.next} className={`${arrowClass} hover:translate-x-0.5`}>
+                  <ChevronRight className="h-6 w-6" />
+                </button>
+              </div>
+            )}
+            {items.length > 1 && <p className="mt-2 text-center text-xs font-bold text-ink-soft md:hidden">← {t.gallery.swipe} →</p>}
           </div>
         )}
       </div>
