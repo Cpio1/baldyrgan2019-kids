@@ -40,8 +40,8 @@ npm run typecheck
 ## Публикация
 
 - **Vercel** — импортируйте репозиторий, настройки по умолчанию (Next.js сам соберёт `output: "export"`).
-- **GitHub Pages** — workflow `.github/workflows/deploy.yml` (Settings → Pages → Source: GitHub Actions); путь репозитория подставляется автоматически.
-- Для корректных Open Graph ссылок задайте `NEXT_PUBLIC_SITE_URL` (по умолчанию `https://baldyrgan2019.vercel.app`).
+- **GitHub Pages** — workflow `.github/workflows/deploy.yml` (Settings → Pages → Source: GitHub Actions). Сайт публикуется в корне домена `baldyrgan2019.edu.kz` (`public/CNAME`), без префикса репозитория.
+- Для корректных Open Graph ссылок задайте `NEXT_PUBLIC_SITE_URL` (по умолчанию `https://baldyrgan2019.edu.kz`).
 
 ## Лицензии
 

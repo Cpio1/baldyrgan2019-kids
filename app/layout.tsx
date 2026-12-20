@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/nunito";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://baldyrgan2019.vercel.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://baldyrgan2019.edu.kz";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 const title = "Балдырған 2019 — бөбекжай балабақшасы | ясли-сад";
